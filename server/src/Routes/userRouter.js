@@ -1,22 +1,21 @@
 const express = require("express");
 const userRouter = express.Router();
 const userController = require("../Controllers/userController");
+const authenticate = require("../middleware/authenticate");
+const { updateUserRules, handleValidation } = require("../middleware/validate");
 
-//authorization
-userRouter.post('/get-password', userController.getPassword)
+const authorizeUser = (req, res, next) => {
+  if (Number(req.params.id) !== req.user.userId)
+    return res.status(403).json({ error: "Forbidden" });
+  next();
+};
 
-//user details
-userRouter.get('/get-user-details/:id',userController.getUserDetails)
-userRouter.put('/update-user-details/:id', userController.updateUserDetails)
+userRouter.get("/get-user-details/:id", authenticate, authorizeUser, userController.getUserDetails);
+userRouter.put("/update-user-details/:id", authenticate, authorizeUser, updateUserRules, handleValidation, userController.updateUserDetails);
+userRouter.get("/get-numbers/:id", authenticate, authorizeUser, userController.getNumbers);
+userRouter.get("/get-numbers-month/:id", authenticate, authorizeUser, userController.getNumbersMonth);
+userRouter.get("/get-income/:id", authenticate, authorizeUser, userController.getIncome);
+userRouter.get("/get-expense/:id", authenticate, authorizeUser, userController.getExpense);
+userRouter.get("/get-saving/:id", authenticate, authorizeUser, userController.getSaving);
 
-//cards
-userRouter.get('/get-numbers/:id', userController.getNumbers)
-userRouter.get('/get-numbers-month/:id', userController.getNumbersMonth)
-
-//tables
-userRouter.get('/get-income/:id',userController.getIncome)
-userRouter.get('/get-expense/:id',userController.getExpense)
-userRouter.get('/get-saving/:id',userController.getSaving)
-
-
-module.exports = userRouter
+module.exports = userRouter;

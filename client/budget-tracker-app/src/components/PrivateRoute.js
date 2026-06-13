@@ -1,51 +1,27 @@
 import React, { useEffect, useState } from "react";
-import { Navigate, Outlet, useParams } from "react-router-dom";
-import Cookies from "js-cookie";
-import axios from "axios";
-import { message } from "antd";
+import { Navigate, Outlet } from "react-router-dom";
+import { Spin } from "antd";
+import apiClient from "../api/client";
 
 function PrivateRoute() {
   const [auth, setAuth] = useState(null);
-  const {id} = useParams()
-  useEffect(() => {
-    const fetchData = async () => {
-      const user = Cookies.get("user");
-      if (user) {
-        const [ , pass] = user.split(":");
-        const data = {
-          id: id,
-        };
-        try {
-          const response = await axios.post(
-            "http://localhost:3001/user/get-password",
-            data
-          );
-          const resPass = response.data.password;
-          if (resPass === pass) {
-            setAuth(true);
-          } else {
-            setAuth(false);
-          }
-        } catch (error) {
-          console.error(error);
-          setAuth(false);
-        }
-      } else {
-        setAuth(false);
-      }
-    };
 
-    fetchData();
-  });
+  useEffect(() => {
+    apiClient
+      .get("/user/me")
+      .then(() => setAuth(true))
+      .catch(() => setAuth(false));
+  }, []);
 
   if (auth === null) {
-    return null;
-  } else if (auth) {
-    return <Outlet />;
-  } else {
-    {message.error("Authentication failed!")}
-    return (<Navigate to="/user/login" />);
+    return (
+      <div style={{ display: "flex", justifyContent: "center", marginTop: "20vh" }}>
+        <Spin size="large" />
+      </div>
+    );
   }
+
+  return auth ? <Outlet /> : <Navigate to="/user/login" replace />;
 }
 
 export default PrivateRoute;

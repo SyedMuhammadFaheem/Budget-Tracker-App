@@ -1,77 +1,52 @@
 const appDataSource = require("../config/db");
 
 const createIncome = async (id, name, amount, type, receivedDate) => {
-    try {
-       const earnedId = Number(id)
-    const income = appDataSource.getRepository("Income");
-    const incomeObj = {
-      name: name,
-      amount: amount,
-      type: type,
-        receivedDate: receivedDate,
-      earned: {id: earnedId}
-    };
-    await income.save(incomeObj);
-    const createdIncome = await income
-      .createQueryBuilder("income")
-      .orderBy("income.id", "DESC")
-      .getOne();
-    return createdIncome;
+  try {
+    const earnedId = Number(id);
+    const saved = await appDataSource.getRepository("Income").save({
+      name,
+      amount,
+      type,
+      receivedDate,
+      earned: { id: earnedId },
+    });
+    return saved;
   } catch (error) {
-    throw new Error(error.message);
+    throw error;
   }
 };
 
 const updateIncome = async (id, name, amount, type, receivedDate) => {
   try {
     id = Number(id);
-    const income = await appDataSource
-      .getRepository("Income")
-      .findOneBy({ id: id });
+    const income = await appDataSource.getRepository("Income").findOneBy({ id });
     if (!income) throw new Error("Income doesn't exist!");
-    await appDataSource.getRepository("Income").update(
-      { id: id },
-      {
-        name: name,
-        amount: amount,
-        type: type,
-        receivedDate: receivedDate,
-      }
-    );
-    const updatedIncome = await appDataSource
-      .getRepository("Income")
-      .findOneBy({ id: id });
-    return updatedIncome;
+    await appDataSource.getRepository("Income").update({ id }, { name, amount, type, receivedDate });
+    return appDataSource.getRepository("Income").findOneBy({ id });
   } catch (error) {
-    throw new Error(error.message);
+    throw error;
   }
 };
 
 const deleteIncome = async (id) => {
   try {
     id = Number(id);
-    const income = await appDataSource
-      .getRepository("Income")
-      .findOneBy({ id: id });
+    const income = await appDataSource.getRepository("Income").findOneBy({ id });
     if (!income) throw new Error("Income doesn't exist!");
-    const returnIncome = income;
     await appDataSource.getRepository("Income").remove(income);
-    return returnIncome;
   } catch (error) {
-    throw new Error(error.message);
+    throw error;
   }
 };
 
 const getIncome = async (id) => {
   try {
     id = Number(id);
-    const income = await appDataSource
-      .getRepository("Income")
-      .findOneBy({ id: id });
+    const income = await appDataSource.getRepository("Income").findOneBy({ id });
     if (!income) throw new Error("Income doesn't exist!");
     return income;
   } catch (error) {
-    throw new Error(error.message);
+    throw error;
   }
 };
 

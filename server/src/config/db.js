@@ -1,16 +1,17 @@
+require("dotenv").config();
 const dbConnect = require("typeorm");
 
 const appDataSource = new dbConnect.DataSource({
   type: "postgres",
-  host: "localhost",
-  port: 5432,
-  username: "postgres",
-  password: "123",
-  database: "Budget-Tracker-App",
-  synchronize: true,
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT),
+  username: process.env.DB_USERNAME,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  synchronize: false,
+  logging: process.env.NODE_ENV !== "production",
   entities: ["src/models/*.js"],
-  logging: true,
-  migrations: ["src/migrations/*.ts"],
+  migrations: ["src/migrations/*.js"],
 });
 
 module.exports = appDataSource;

@@ -1,12 +1,17 @@
-import './App.css';
-import Router from './Router';
-// import 'antd/dist/antd.css';
+import "./App.css";
+import Router from "./Router";
+import { GoogleOAuthProvider } from "@react-oauth/google";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 function App() {
   return (
-    <div className="App">
-      <Router/>
-    </div>
+    <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
+      <ErrorBoundary>
+        <div className="App">
+          <Router />
+        </div>
+      </ErrorBoundary>
+    </GoogleOAuthProvider>
   );
 }
 

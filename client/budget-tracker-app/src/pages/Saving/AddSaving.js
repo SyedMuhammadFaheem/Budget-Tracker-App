@@ -1,7 +1,7 @@
 import React from "react";
 import { Form, Input, Button, Row, Col, Divider, message } from "antd";
 import { NumberOutlined, EditOutlined, SaveOutlined } from "@ant-design/icons";
-import axios from "axios";
+import apiClient from "../../api/client";
 import Navbar from "../Others/Navbar";
 import "../../styles/EditUserDetails.css";
 import { useNavigate, useParams } from "react-router-dom";
@@ -10,19 +10,15 @@ function AddSaving() {
   const [form] = Form.useForm();
   const navigate = useNavigate();
   const { id } = useParams();
+
   const handleSave = async (values) => {
-    console.log("Saved saving data:", values);
     try {
-      const response = await axios.post(
-        `http://localhost:3001/saving/create-saving/${id}`,
-        values
-      );
-      console.log(response.data);
+      const response = await apiClient.post(`/saving/create-saving/${id}`, values);
       if (response.data.error) throw new Error(response.data.error);
       message.success("Saving created successfully");
       navigate(`/user/dashboard/${id}`);
     } catch (error) {
-      message.error(error.message);
+      message.error(error.response?.data?.error || error.message);
     }
     form.resetFields();
   };
@@ -30,52 +26,27 @@ function AddSaving() {
   return (
     <>
       <Navbar selectedValue="1" />
-      <Divider orientation="center" style={{ color: "#1890ff" }}>
-        Add Saving
-      </Divider>
-      <div
-        className="edit-user-details-container"
-        style={{ marginTop: "20px" }}
-      >
+      <Divider orientation="center" style={{ color: "#1890ff" }}>Add Saving</Divider>
+      <div className="edit-user-details-container" style={{ marginTop: "20px" }}>
         <Form form={form} onFinish={handleSave} layout="vertical">
           <Row gutter={[16, 16]} justify="center">
             <Col span={24}>
-              <Form.Item
-                label="Name"
-                name="name"
-                rules={[{ required: true, message: "Please enter a name!" }]}
-              >
+              <Form.Item label="Name" name="name" rules={[{ required: true, message: "Please enter a name!" }]}>
                 <Input prefix={<EditOutlined />} />
               </Form.Item>
             </Col>
             <Col span={24}>
-              <Form.Item
-                label="Target Amount"
-                name="targetAmount"
-                rules={[
-                  { required: true, message: "Please enter a target amount!" },
-                ]}
-              >
+              <Form.Item label="Target Amount" name="targetAmount" rules={[{ required: true, message: "Please enter a target amount!" }]}>
                 <Input prefix={<NumberOutlined />} />
               </Form.Item>
             </Col>
-
             <Col span={24}>
-              <Form.Item
-                label="Deadline"
-                name="deadline"
-                rules={[
-                  { required: true, message: "Please select a deadline!" },
-                ]}
-              >
+              <Form.Item label="Deadline" name="deadline" rules={[{ required: true, message: "Please select a deadline!" }]}>
                 <Input type="date" prefix={<EditOutlined />} />
               </Form.Item>
             </Col>
-
             <Col span={24} className="edit-user-details-btn-container">
-              <Button type="primary" htmlType="submit" icon={<SaveOutlined />}>
-                Save
-              </Button>
+              <Button type="primary" htmlType="submit" icon={<SaveOutlined />}>Save</Button>
             </Col>
           </Row>
         </Form>

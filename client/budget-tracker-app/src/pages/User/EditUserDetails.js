@@ -1,24 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { Form, Input, Button, Row, Col, Select, Divider, message } from "antd";
-import {
-  NumberOutlined,
-  EditOutlined,
-  SaveOutlined,
-  CloseOutlined,
-} from "@ant-design/icons";
+import { Form, Input, Button, Row, Col, Divider, message } from "antd";
+import { EditOutlined, SaveOutlined, CloseOutlined } from "@ant-design/icons";
 import "../../styles/EditUserDetails.css";
-import axios from "axios";
+import apiClient from "../../api/client";
 import Navbar from "../Others/Navbar";
 import { useNavigate, useParams } from "react-router-dom";
 
-const { Option } = Select;
-
 const EditUserDetails = () => {
-    const navigate= useNavigate()
+  const navigate = useNavigate();
   const [form] = Form.useForm();
   const [isEditing, setIsEditing] = useState(false);
   const { id } = useParams();
   const [userData, setUserData] = useState(null);
+
   const handleEdit = () => {
     setIsEditing(true);
     form.setFieldsValue(userData);
@@ -30,19 +24,14 @@ const EditUserDetails = () => {
   };
 
   const handleSave = async (values) => {
-    console.log("Updated user data:", values);
     try {
-      const response = await axios.put(
-        `http://localhost:3001/user/update-user-details/${id}`, values
-        );
-      console.log(response)
-      if (response.data.error)
-        throw new Error(response.data.error)
-
-        message.success('User Updated')
-        navigate(`/user/dashboard/${id}`)
+      const { name, email } = values;
+      const response = await apiClient.put(`/user/update-user-details/${id}`, { name, email });
+      if (response.data.error) throw new Error(response.data.error);
+      message.success("User Updated");
+      navigate(`/user/dashboard/${id}`);
     } catch (error) {
-      message.error(error.message);
+      message.error(error.response?.data?.error || error.message);
     }
     setIsEditing(false);
   };
@@ -50,32 +39,24 @@ const EditUserDetails = () => {
   useEffect(() => {
     const getUserDetails = async () => {
       try {
-        const response = await axios.get(
-          `http://localhost:3001/user/get-user-details/${id}`
-        );
-        if (response.data.error)
-        throw new Error(response.data.error)
-        const { removeId, ...userData } = response.data.user;
-
-        setUserData(userData);
+        const response = await apiClient.get(`/user/get-user-details/${id}`);
+        if (response.data.error) throw new Error(response.data.error);
+        const { password, ...safeData } = response.data.user;
+        setUserData(safeData);
       } catch (error) {
-          message.error(error.message);
+        message.error(error.response?.data?.error || error.message);
       }
     };
     getUserDetails();
-  },[]);
+  }, [id]);
 
   if (userData === null) return null;
+
   return (
     <>
       <Navbar selectedValue="2" />
-      <Divider orientation="center" style={{ color: "#1890ff" }}>
-        Edit Profile
-      </Divider>
-      <div
-        className="edit-user-details-container"
-        style={{ marginTop: "20px" }}
-      >
+      <Divider orientation="center" style={{ color: "#1890ff" }}>Edit Profile</Divider>
+      <div className="edit-user-details-container" style={{ marginTop: "20px" }}>
         <Form
           form={form}
           onFinish={handleSave}
@@ -98,44 +79,20 @@ const EditUserDetails = () => {
                 name="email"
                 rules={[
                   { required: true, message: "Please enter an email!" },
-                  {
-                    type: "email",
-                    message: "Please enter a valid email address!",
-                  },
+                  { type: "email", message: "Please enter a valid email address!" },
                 ]}
               >
                 <Input disabled={!isEditing} prefix={<EditOutlined />} />
               </Form.Item>
             </Col>
-            <Col span={24}>
-              <Form.Item
-                label="Role"
-                name="role"
-                rules={[{ required: true, message: "Please enter a role!" }]}
-              >
-                <Select disabled={!isEditing}>
-                  <Option value="user">User</Option>
-                </Select>
-              </Form.Item>
-            </Col>
             <Col span={24} className="edit-user-details-btn-container">
               {isEditing ? (
                 <div className="edit-user-details-btn-group">
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    icon={<SaveOutlined />}
-                  >
-                    Save
-                  </Button>
-                  <Button onClick={handleCancel} icon={<CloseOutlined />}>
-                    Cancel
-                  </Button>
+                  <Button type="primary" htmlType="submit" icon={<SaveOutlined />}>Save</Button>
+                  <Button onClick={handleCancel} icon={<CloseOutlined />}>Cancel</Button>
                 </div>
               ) : (
-                <Button type="primary" onClick={handleEdit}>
-                  Edit Profile
-                </Button>
+                <Button type="primary" onClick={handleEdit}>Edit Profile</Button>
               )}
             </Col>
           </Row>

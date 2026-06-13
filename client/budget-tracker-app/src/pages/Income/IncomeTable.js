@@ -1,49 +1,46 @@
-import React, {useEffect, useState} from "react";
+import React, { useEffect, useState } from "react";
 import { Table, Button, message } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import { EditOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import axios from 'axios'
+import apiClient from "../../api/client";
+
 function IncomeTable() {
   const navigate = useNavigate();
-    const { id } = useParams();
-    const [data, setData] = useState()
+  const { id } = useParams();
+  const [data, setData] = useState([]);
 
-    useEffect(() => {
-        const getIncome = async () => {
-            try {
-                const response = await axios.get(`http://localhost:3001/user/get-income/${id}`)
-                console.log(response.data)
-                if (response.data.error)
-        throw new Error(response.data.error)
-                const { income } = response.data
-                setData(income)
-            } catch (error) {
-                message.error(error.message)
-            }
-        }
-        getIncome()
-    },[])
-    
+  useEffect(() => {
+    const getIncome = async () => {
+      try {
+        const response = await apiClient.get(`/user/get-income/${id}`);
+        if (response.data.error) throw new Error(response.data.error);
+        setData(response.data.income);
+      } catch (error) {
+        message.error(error.response?.data?.error || error.message);
+      }
+    };
+    getIncome();
+  }, [id]);
+
+  const deleteIncome = async (incomeId) => {
+    try {
+      await apiClient.delete(`/income/delete-income/${incomeId}`);
+      message.success("Income deleted");
+      setData((prev) => prev.filter((item) => item.id !== incomeId));
+    } catch (error) {
+      message.error(error.response?.data?.error || error.message);
+    }
+  };
+
   const incomeColumns = [
-    {
-      title: "ID",
-      dataIndex: "id",
-      key: "id",
-      align: "center"
-    },
-    {
-      title: "Name",
-      dataIndex: "name",
-      key: "name",
-      align: "center",
-    },
+    { title: "ID", dataIndex: "id", key: "id", align: "center" },
+    { title: "Name", dataIndex: "name", key: "name", align: "center" },
     {
       title: "Amount",
       dataIndex: "amount",
       key: "amount",
       align: "center",
       sorter: (a, b) => a.amount - b.amount,
-      
     },
     {
       title: "Type",
@@ -68,44 +65,24 @@ function IncomeTable() {
       title: "Action",
       key: "action",
       align: "center",
-      render: (text, record) => (
+      render: (_, record) => (
         <span>
           <Button
             type="link"
-                  icon={<DeleteOutlined />}
-                  onClick={() => deleteIncome(record.id)}
+            icon={<DeleteOutlined />}
+            aria-label="Delete income"
+            onClick={() => deleteIncome(record.id)}
           />
           <Button
             type="link"
             icon={<EditOutlined />}
-            onClick={() => editIncome(record.id)}
+            aria-label="Edit income"
+            onClick={() => navigate(`/user/edit-incomes/${id}/${record.id}`)}
           />
         </span>
       ),
     },
   ];
-
-  const addNewIncome = () => {
-    navigate(`/user/add-new-income/${id}`);
-  };
-  const editIncome = (incomeId) => {
-      console.log(incomeId);
-      navigate(`/user/edit-incomes/${id}/${incomeId}`);
-    };
-    
-    const deleteIncome = async (incomeId) => {
-        console.log(incomeId)
-        try {
-            const response = await axios.delete(`http://localhost:3001/income/delete-income/${incomeId}`)
-            console.log(response.data)
-            if (response.data.error)
-        throw new Error(response.data.error)
-            message.success("Income deleted")
-            window.location.reload()
-        } catch (error) {
-            message.error(error.message)
-        }
-    }
 
   return (
     <>
@@ -113,7 +90,7 @@ function IncomeTable() {
         type="primary"
         size="large"
         icon={<PlusOutlined />}
-        onClick={addNewIncome}
+        onClick={() => navigate(`/user/add-new-income/${id}`)}
         style={{
           display: "flex",
           justifyContent: "flex-start",
@@ -126,7 +103,7 @@ function IncomeTable() {
       >
         Add New Income
       </Button>
-      <Table columns={incomeColumns} dataSource={data} pagination={false} />
+      <Table columns={incomeColumns} dataSource={data} rowKey="id" pagination={false} />
     </>
   );
 }

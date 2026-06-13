@@ -5,11 +5,9 @@ const createSaving = async (req, res) => {
     const { id } = req.params;
     const { name, targetAmount, deadline } = req.body;
     const result = await savingService.createSaving(id, name, targetAmount, deadline);
-    console.log("res", result);
-    if (!result) throw new Error("Error creating savings!");
     res.status(201).json({ saving: result });
   } catch (error) {
-    res.send({ error: error.message });
+    res.status(400).json({ error: error.message });
   }
 };
 
@@ -18,23 +16,19 @@ const updateSaving = async (req, res) => {
     const { id } = req.params;
     const { name, targetAmount, deadline } = req.body;
     const result = await savingService.updateSaving(id, name, targetAmount, deadline);
-    console.log("res", result);
-    if (!result) throw new Error("Error updating savings!");
-    res.status(201).json({ updatedSaving: result });
+    res.status(200).json({ updatedSaving: result });
   } catch (error) {
-    res.send({ error: error.message });
+    res.status(400).json({ error: error.message });
   }
 };
 
 const deleteSaving = async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await savingService.deleteSaving(id);
-    console.log("res", result);
-    if (!result) throw new Error("Error deleting savings!");
-    res.status(204).json({ deletedSaving: result });
+    await savingService.deleteSaving(id);
+    res.status(200).json({ message: "Saving deleted" });
   } catch (error) {
-    res.send({ error: error.message });
+    res.status(404).json({ error: error.message });
   }
 };
 
@@ -42,11 +36,9 @@ const getSaving = async (req, res) => {
   try {
     const { id } = req.params;
     const result = await savingService.getSaving(id);
-    console.log("res", result);
-    if (!result) throw new Error("Error fetching savings!");
     res.status(200).json({ saving: result });
   } catch (error) {
-    res.send({ error: error.message });
+    res.status(404).json({ error: error.message });
   }
 };
 

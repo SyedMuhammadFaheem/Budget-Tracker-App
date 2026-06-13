@@ -4,18 +4,10 @@ const createExpense = async (req, res) => {
   try {
     const { id } = req.params;
     const { name, amount, type, expenseDate } = req.body;
-    const result = await expenseService.createExpense(
-      id,
-      name,
-      amount,
-      type,
-      expenseDate
-    );
-    console.log("res", result);
-    if (!result) throw new Error("Error creating expenses!");
+    const result = await expenseService.createExpense(id, name, amount, type, expenseDate);
     res.status(201).json({ expense: result });
   } catch (error) {
-    res.send({ error: error.message });
+    res.status(400).json({ error: error.message });
   }
 };
 
@@ -23,30 +15,20 @@ const updateExpense = async (req, res) => {
   try {
     const { id } = req.params;
     const { name, amount, type, expenseDate } = req.body;
-    const result = await expenseService.updateExpense(
-      id,
-      name,
-      amount,
-      type,
-      expenseDate
-    );
-    console.log("res", result);
-    if (!result) throw new Error("Error updating expenses!");
-    res.status(201).json({ updatedExpense: result });
+    const result = await expenseService.updateExpense(id, name, amount, type, expenseDate);
+    res.status(200).json({ updatedExpense: result });
   } catch (error) {
-    res.send({ error: error.message });
+    res.status(400).json({ error: error.message });
   }
 };
 
 const deleteExpense = async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await expenseService.deleteExpense(id);
-    console.log("res", result);
-    if (!result) throw new Error("Error deleting expenses!");
-    res.status(204).json({ deletedExpense: result });
+    await expenseService.deleteExpense(id);
+    res.status(200).json({ message: "Expense deleted" });
   } catch (error) {
-    res.send({ error: error.message });
+    res.status(404).json({ error: error.message });
   }
 };
 
@@ -54,11 +36,9 @@ const getExpense = async (req, res) => {
   try {
     const { id } = req.params;
     const result = await expenseService.getExpense(id);
-    console.log("res", result);
-    if (!result) throw new Error("Error fetching expenses!");
     res.status(200).json({ expense: result });
   } catch (error) {
-    res.send({ error: error.message });
+    res.status(404).json({ error: error.message });
   }
 };
 

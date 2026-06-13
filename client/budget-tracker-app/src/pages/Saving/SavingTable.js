@@ -2,42 +2,39 @@ import React, { useState, useEffect } from "react";
 import { Table, Button, message } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import { EditOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import axios from "axios";
+import apiClient from "../../api/client";
 
 function SavingTable() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const [data, setData] = useState();
+  const [data, setData] = useState([]);
+
   useEffect(() => {
     const getSaving = async () => {
       try {
-        const response = await axios.get(
-          `http://localhost:3001/user/get-saving/${id}`
-        );
-          console.log(response.data);
-          if (response.data.error)
-        throw new Error(response.data.error)
-        const { saving } = response.data;
-        setData(saving);
+        const response = await apiClient.get(`/user/get-saving/${id}`);
+        if (response.data.error) throw new Error(response.data.error);
+        setData(response.data.saving);
       } catch (error) {
-        message.error(error.message);
+        message.error(error.response?.data?.error || error.message);
       }
     };
     getSaving();
-  },[]);
+  }, [id]);
+
+  const deleteSaving = async (savingId) => {
+    try {
+      await apiClient.delete(`/saving/delete-saving/${savingId}`);
+      message.success("Saving deleted");
+      setData((prev) => prev.filter((item) => item.id !== savingId));
+    } catch (error) {
+      message.error(error.response?.data?.error || error.message);
+    }
+  };
+
   const savingColumns = [
-    {
-      title: "ID",
-      dataIndex: "id",
-      key: "id",
-      align: "center",
-    },
-    {
-      title: "Name",
-      dataIndex: "name",
-      key: "name",
-      align: "center",
-    },
+    { title: "ID", dataIndex: "id", key: "id", align: "center" },
+    { title: "Name", dataIndex: "name", key: "name", align: "center" },
     {
       title: "Target Amount",
       dataIndex: "targetAmount",
@@ -56,53 +53,32 @@ function SavingTable() {
       title: "Action",
       key: "action",
       align: "center",
-      render: (text, record) => (
+      render: (_, record) => (
         <span>
           <Button
             type="link"
             icon={<DeleteOutlined />}
+            aria-label="Delete saving goal"
             onClick={() => deleteSaving(record.id)}
           />
           <Button
             type="link"
             icon={<EditOutlined />}
-            onClick={() => editSaving(record.id)}
+            aria-label="Edit saving goal"
+            onClick={() => navigate(`/user/edit-savings/${id}/${record.id}`)}
           />
         </span>
       ),
     },
   ];
 
-  const addNewSaving = () => {
-    navigate(`/user/add-new-saving/${id}`);
-  };
-
-  const editSaving = (savingId) => {
-    console.log(savingId);
-    navigate(`/user/edit-savings/${id}/${savingId}`);
-  };
-
-  const deleteSaving = async (savingId) => {
-    try {
-      const response = await axios.delete(
-        `http://localhost:3001/saving/delete-saving/${savingId}`
-        );
-        console.log(response.data)
-        if (response.data.error)
-        throw new Error(response.data.error)
-      message.success("Saving deleted");
-      window.location.reload();
-    } catch (error) {
-      message.error(error.message);
-    }
-  };
   return (
     <>
       <Button
         type="primary"
         size="large"
         icon={<PlusOutlined />}
-        onClick={addNewSaving}
+        onClick={() => navigate(`/user/add-new-saving/${id}`)}
         style={{
           display: "flex",
           justifyContent: "flex-start",
@@ -115,7 +91,7 @@ function SavingTable() {
       >
         Add New Saving
       </Button>
-      <Table columns={savingColumns} dataSource={data} pagination={false} />
+      <Table columns={savingColumns} dataSource={data} rowKey="id" pagination={false} />
     </>
   );
 }
