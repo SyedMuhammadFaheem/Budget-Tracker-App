@@ -3,85 +3,60 @@ const appDataSource = require("../config/db");
 const createExpense = async (id, name, amount, type, expenseDate) => {
   try {
     const spentById = Number(id);
-    const expense = appDataSource.getRepository("Expense");
     const incomeNumbers = await appDataSource
       .getRepository("User")
       .createQueryBuilder("user")
       .innerJoin("user.incomes", "income", "income.earned = user.id")
       .select(["SUM(income.amount) AS income_amount"])
-      .where("user.id = :id", { id })
+      .where("user.id = :id", { id: spentById })
       .getRawOne();
-    if (incomeNumbers.income_amount < amount) {
-      throw new Error("Expense cannot be addded since there is no income!");
+    if (!incomeNumbers.income_amount || Number(incomeNumbers.income_amount) < Number(amount)) {
+      throw new Error("Expense cannot be added since there is insufficient income!");
     }
-    const expenseObj = {
-      name: name,
-      amount: amount,
-      type: type,
-      expenseDate: expenseDate,
+    const saved = await appDataSource.getRepository("Expense").save({
+      name,
+      amount,
+      type,
+      expenseDate,
       spentBy: { id: spentById },
-    };
-    await expense.save(expenseObj);
-    const createdExpense = await expense
-      .createQueryBuilder("expense")
-      .orderBy("expense.id", "DESC")
-      .getOne();
-    return createdExpense;
+    });
+    return saved;
   } catch (error) {
-    throw new Error(error.message);
+    throw error;
   }
 };
 
 const updateExpense = async (id, name, amount, type, expenseDate) => {
   try {
     id = Number(id);
-    const expense = await appDataSource
-      .getRepository("Expense")
-      .findOneBy({ id: id });
+    const expense = await appDataSource.getRepository("Expense").findOneBy({ id });
     if (!expense) throw new Error("Expense doesn't exist!");
-    await appDataSource.getRepository("Expense").update(
-      { id: id },
-      {
-        name: name,
-        amount: amount,
-        type: type,
-        expenseDate: expenseDate,
-      }
-    );
-    const updatedExpense = await appDataSource
-      .getRepository("Expense")
-      .findOneBy({ id: id });
-    return updatedExpense;
+    await appDataSource.getRepository("Expense").update({ id }, { name, amount, type, expenseDate });
+    return appDataSource.getRepository("Expense").findOneBy({ id });
   } catch (error) {
-    throw new Error(error.message);
+    throw error;
   }
 };
 
 const deleteExpense = async (id) => {
   try {
     id = Number(id);
-    const expense = await appDataSource
-      .getRepository("Expense")
-      .findOneBy({ id: id });
+    const expense = await appDataSource.getRepository("Expense").findOneBy({ id });
     if (!expense) throw new Error("Expense doesn't exist!");
-    const returnExpense = expense;
     await appDataSource.getRepository("Expense").remove(expense);
-    return returnExpense;
   } catch (error) {
-    throw new Error(error.message);
+    throw error;
   }
 };
 
 const getExpense = async (id) => {
   try {
     id = Number(id);
-    const expense = await appDataSource
-      .getRepository("Expense")
-      .findOneBy({ id: id });
+    const expense = await appDataSource.getRepository("Expense").findOneBy({ id });
     if (!expense) throw new Error("Expense doesn't exist!");
     return expense;
   } catch (error) {
-    throw new Error(error.message);
+    throw error;
   }
 };
 

@@ -2,43 +2,39 @@ import React, { useState, useEffect } from "react";
 import { Table, Button, message } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import { EditOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import axios from "axios";
+import apiClient from "../../api/client";
 
 function ExpenseTable() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const [data, setData] = useState();
+  const [data, setData] = useState([]);
+
   useEffect(() => {
     const getExpense = async () => {
       try {
-        const response = await axios.get(
-          `http://localhost:3001/user/get-expense/${id}`
-          );
-          
-          console.log(response.data);
-          if (response.data.error)
-        throw new Error(response.data.error)
-        const { expense } = response.data;
-        setData(expense);
+        const response = await apiClient.get(`/user/get-expense/${id}`);
+        if (response.data.error) throw new Error(response.data.error);
+        setData(response.data.expense);
       } catch (error) {
-        message.error(error.message);
+        message.error(error.response?.data?.error || error.message);
       }
     };
     getExpense();
-  },[]);
+  }, [id]);
+
+  const deleteExpense = async (expenseId) => {
+    try {
+      await apiClient.delete(`/expense/delete-expense/${expenseId}`);
+      message.success("Expense deleted");
+      setData((prev) => prev.filter((item) => item.id !== expenseId));
+    } catch (error) {
+      message.error(error.response?.data?.error || error.message);
+    }
+  };
+
   const expenseColumns = [
-    {
-      title: "ID",
-      dataIndex: "id",
-      key: "id",
-      align: "center",
-    },
-    {
-      title: "Name",
-      dataIndex: "name",
-      key: "name",
-      align: "center",
-    },
+    { title: "ID", dataIndex: "id", key: "id", align: "center" },
+    { title: "Name", dataIndex: "name", key: "name", align: "center" },
     {
       title: "Amount",
       dataIndex: "amount",
@@ -59,8 +55,7 @@ function ExpenseTable() {
         { text: "Medical", value: "medical" },
         { text: "Education", value: "education" },
         { text: "Other", value: "other" },
-        ],
-        
+      ],
       onFilter: (value, record) => record.type === value,
     },
     {
@@ -74,44 +69,24 @@ function ExpenseTable() {
       title: "Action",
       key: "action",
       align: "center",
-      render: (text, record) => (
+      render: (_, record) => (
         <span>
           <Button
             type="link"
-                  icon={<DeleteOutlined />}
-                  onClick={() => deleteExpense(record.id)}
+            icon={<DeleteOutlined />}
+            aria-label="Delete expense"
+            onClick={() => deleteExpense(record.id)}
           />
           <Button
             type="link"
             icon={<EditOutlined />}
-            onClick={() => editExpense(record.id)}
+            aria-label="Edit expense"
+            onClick={() => navigate(`/user/edit-expenses/${id}/${record.id}`)}
           />
         </span>
       ),
     },
   ];
-
-  const addNewExpense = () => {
-    navigate(`/user/add-new-expense/${id}`);
-  };
-
-  const editExpense = (expenseId) => {
-      console.log(expenseId);
-      navigate(`/user/edit-expenses/${id}/${expenseId}`);
-    };
-    
-    const deleteExpense = async (expenseId) => {
-        try {
-            const response = await axios.delete(`http://localhost:3001/expense/delete-expense/${expenseId}`)
-            console.log(response.data)
-            if (response.data.error)
-        throw new Error(response.data.error)
-            message.success("Expense deleted")
-            window.location.reload()
-        } catch (error) {
-            message.error(error.message)
-        }
-    }
 
   return (
     <>
@@ -119,7 +94,7 @@ function ExpenseTable() {
         type="primary"
         size="large"
         icon={<PlusOutlined />}
-        onClick={addNewExpense}
+        onClick={() => navigate(`/user/add-new-expense/${id}`)}
         style={{
           display: "flex",
           justifyContent: "flex-start",
@@ -132,7 +107,7 @@ function ExpenseTable() {
       >
         Add New Expense
       </Button>
-      <Table columns={expenseColumns} dataSource={data} pagination={false} />
+      <Table columns={expenseColumns} dataSource={data} rowKey="id" pagination={false} />
     </>
   );
 }

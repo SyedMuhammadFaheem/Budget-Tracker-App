@@ -3,7 +3,7 @@ import { Form, Input, Button, Row, Col, Select, Divider, message } from "antd";
 import Navbar from "../Others/Navbar";
 import { NumberOutlined, EditOutlined, SaveOutlined } from "@ant-design/icons";
 import "../../styles/EditUserDetails.css";
-import axios from "axios";
+import apiClient from "../../api/client";
 import { useNavigate, useParams } from "react-router-dom";
 
 const { Option } = Select;
@@ -13,18 +13,13 @@ const AddExpense = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const handleSave = async (values) => {
-    console.log("Saved expense data:", values);
     try {
-      const response = await axios.post(
-        `http://localhost:3001/expense/create-expense/${id}`,
-        values
-      );
-      console.log(response.data);
+      const response = await apiClient.post(`/expense/create-expense/${id}`, values);
       if (response.data.error) throw new Error(response.data.error);
       message.success("Expense created successfully");
       navigate(`/user/dashboard/${id}`);
     } catch (error) {
-      message.error(error.message);
+      message.error(error.response?.data?.error || error.message);
     }
     form.resetFields();
   };
