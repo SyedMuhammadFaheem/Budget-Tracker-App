@@ -3,15 +3,15 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Layout, Menu, Avatar } from "antd";
 import { HomeOutlined, UserOutlined, LogoutOutlined } from "@ant-design/icons";
 import avatar from "../../images/avatar.jpg";
-import Cookies from "js-cookie";
+import apiClient from "../../api/client";
 const { Header } = Layout;
 
 const Navbar = ({name,selectedValue}) => {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const logOut = () => {
-    Cookies.remove("user");
+  const logOut = async () => {
+    await apiClient.post("/user/logout");
     navigate("/user/login");
   };
   const editProfile = (e) => {

@@ -10,9 +10,9 @@ const safeUser = (user) => {
 const login = async (email, password) => {
   try {
     const user = await appDataSource.getRepository("User").findOneBy({ email });
-    if (!user) throw new Error("User doesn't exist!");
+    if (!user) throw new Error("Invalid email or password");
     const verified = await hashing.verifyPassword(password, user.password);
-    if (!verified) throw new Error("Incorrect password!");
+    if (!verified) throw new Error("Invalid email or password");
     return safeUser(user);
   } catch (error) {
     throw error;
