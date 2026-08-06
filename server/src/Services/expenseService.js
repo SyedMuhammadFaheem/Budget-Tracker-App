@@ -1,8 +1,8 @@
 const appDataSource = require("../config/db");
 
-const createExpense = async (id, name, amount, type, expenseDate) => {
+const createExpense = async (userId, name, amount, type, expenseDate) => {
   try {
-    const spentById = Number(id);
+    const spentById = Number(userId);
     const incomeNumbers = await appDataSource
       .getRepository("User")
       .createQueryBuilder("user")
@@ -26,11 +26,23 @@ const createExpense = async (id, name, amount, type, expenseDate) => {
   }
 };
 
-const updateExpense = async (id, name, amount, type, expenseDate) => {
+const assertOwnership = async (id, userId) => {
+  const expense = await appDataSource
+    .getRepository("Expense")
+    .findOne({ where: { id }, relations: ["spentBy"] });
+  if (!expense) throw new Error("Expense doesn't exist!");
+  if (expense.spentBy.id !== Number(userId)) {
+    const error = new Error("Forbidden");
+    error.statusCode = 403;
+    throw error;
+  }
+  return expense;
+};
+
+const updateExpense = async (id, userId, name, amount, type, expenseDate) => {
   try {
     id = Number(id);
-    const expense = await appDataSource.getRepository("Expense").findOneBy({ id });
-    if (!expense) throw new Error("Expense doesn't exist!");
+    await assertOwnership(id, userId);
     await appDataSource.getRepository("Expense").update({ id }, { name, amount, type, expenseDate });
     return appDataSource.getRepository("Expense").findOneBy({ id });
   } catch (error) {
@@ -38,23 +50,20 @@ const updateExpense = async (id, name, amount, type, expenseDate) => {
   }
 };
 
-const deleteExpense = async (id) => {
+const deleteExpense = async (id, userId) => {
   try {
     id = Number(id);
-    const expense = await appDataSource.getRepository("Expense").findOneBy({ id });
-    if (!expense) throw new Error("Expense doesn't exist!");
+    const expense = await assertOwnership(id, userId);
     await appDataSource.getRepository("Expense").remove(expense);
   } catch (error) {
     throw error;
   }
 };
 
-const getExpense = async (id) => {
+const getExpense = async (id, userId) => {
   try {
     id = Number(id);
-    const expense = await appDataSource.getRepository("Expense").findOneBy({ id });
-    if (!expense) throw new Error("Expense doesn't exist!");
-    return expense;
+    return await assertOwnership(id, userId);
   } catch (error) {
     throw error;
   }

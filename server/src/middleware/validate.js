@@ -35,7 +35,10 @@ const incomeRules = [
 const savingRules = [
   body("name").trim().isLength({ min: 1, max: 100 }),
   body("targetAmount").isFloat({ min: 0.01 }),
-  body("deadline").isISO8601(),
+  body("deadline")
+    .isISO8601()
+    .custom((value) => new Date(value) > new Date())
+    .withMessage("Deadline must be in the future"),
 ];
 
 const updateUserRules = [

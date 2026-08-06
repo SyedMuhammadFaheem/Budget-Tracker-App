@@ -1,8 +1,8 @@
 const appDataSource = require("../config/db");
 
-const createSaving = async (id, name, targetAmount, deadline) => {
+const createSaving = async (userId, name, targetAmount, deadline) => {
   try {
-    const savedById = Number(id);
+    const savedById = Number(userId);
     const saved = await appDataSource.getRepository("Saving").save({
       name,
       targetAmount,
@@ -15,11 +15,23 @@ const createSaving = async (id, name, targetAmount, deadline) => {
   }
 };
 
-const updateSaving = async (id, name, targetAmount, deadline) => {
+const assertOwnership = async (id, userId) => {
+  const saving = await appDataSource
+    .getRepository("Saving")
+    .findOne({ where: { id }, relations: ["savedBy"] });
+  if (!saving) throw new Error("Saving doesn't exist!");
+  if (saving.savedBy.id !== Number(userId)) {
+    const error = new Error("Forbidden");
+    error.statusCode = 403;
+    throw error;
+  }
+  return saving;
+};
+
+const updateSaving = async (id, userId, name, targetAmount, deadline) => {
   try {
     id = Number(id);
-    const saving = await appDataSource.getRepository("Saving").findOneBy({ id });
-    if (!saving) throw new Error("Saving doesn't exist!");
+    await assertOwnership(id, userId);
     await appDataSource.getRepository("Saving").update({ id }, { name, targetAmount, deadline });
     return appDataSource.getRepository("Saving").findOneBy({ id });
   } catch (error) {
@@ -27,23 +39,20 @@ const updateSaving = async (id, name, targetAmount, deadline) => {
   }
 };
 
-const deleteSaving = async (id) => {
+const deleteSaving = async (id, userId) => {
   try {
     id = Number(id);
-    const saving = await appDataSource.getRepository("Saving").findOneBy({ id });
-    if (!saving) throw new Error("Saving doesn't exist!");
+    const saving = await assertOwnership(id, userId);
     await appDataSource.getRepository("Saving").remove(saving);
   } catch (error) {
     throw error;
   }
 };
 
-const getSaving = async (id) => {
+const getSaving = async (id, userId) => {
   try {
     id = Number(id);
-    const saving = await appDataSource.getRepository("Saving").findOneBy({ id });
-    if (!saving) throw new Error("Saving doesn't exist!");
-    return saving;
+    return await assertOwnership(id, userId);
   } catch (error) {
     throw error;
   }

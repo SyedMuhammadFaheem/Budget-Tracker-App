@@ -6,7 +6,7 @@ const { loginRules, signupRules, handleValidation } = require("../middleware/val
 
 const authRateLimit = require("express-rate-limit")({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 10,
   message: { error: "Too many attempts, please try again later." },
 });
 
